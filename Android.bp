@@ -7,9 +7,6 @@
 
 android_app {
     name: "ColumbusService",
-    defaults: [
-        "SettingsLibDefaults",
-    ],
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
@@ -23,12 +20,7 @@ android_app {
     static_libs: [
         "kotlin-stdlib",
         "org.lineageos.platform.internal",
-        "androidx.core_core-ktx",
-        "androidx.lifecycle_lifecycle-runtime-ktx",
-        "androidx.preference_preference",
         "tensorflowlite_java",
-        "SettingsLib",
-        "SettingsLibSettingsTheme",
     ],
     jni_libs: ["libtensorflowlite_jni"],
     use_embedded_native_libs: true,

@@ -23,6 +23,7 @@ import android.os.UserHandle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings as AndroidSettings
 import lineageos.providers.LineageSettings
 import org.lineageos.internal.util.DeviceKeysConstants.Action
 import org.lineageos.internal.util.DeviceKeysConstants.canQuickTapRunWithScreenOff
@@ -43,7 +44,7 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
     private var controller: ColumbusController? = null
     private var handler: Handler? = null
     private var wakelock: PowerManager.WakeLock? = null
-    private var settingsGate: Settings? = null
+    private var powerManager: PowerManager? = null
     private var gates = setOf<Gate>()
     private val binder = Binder()
 
@@ -73,7 +74,7 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
 
         val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
         vibrator = vibratorManager?.defaultVibrator
-        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         wakelock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG)
         handler = Handler.createAsync(Looper.getMainLooper())
         prefs = getDePrefs()
@@ -92,7 +93,6 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
 
         controller = ColumbusController(this, sensor, handler)
         controller?.setGestureListener(columbusControllerListener)
-        settingsGate = Settings(this, handler)
         gates =
             setOf(
                 TelephonyActivity(this, handler),
@@ -101,15 +101,12 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
                 TableDetection(this, handler),
             )
 
-        prefs?.migrateLegacyAction(this)
-
         updateHapticIntensity()
         updateAction()
         updateSensitivity()
-        updateEnabled()
+        // Screen callback first: updateEnabled() checks whether it is registered.
         updateScreenCallback()
-
-        PackageStateManager.onCreate(this)
+        updateEnabled()
 
         // Only register for changes after initial pref updates
         prefs?.registerOnSharedPreferenceChangeListener(this)
@@ -119,14 +116,19 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
             actionObserver,
             UserHandle.USER_ALL,
         )
+        contentResolver.registerContentObserver(
+            AndroidSettings.Secure.getUriFor(QUICK_TAP_SENSITIVITY_SETTING),
+            false,
+            sensitivityObserver,
+            UserHandle.USER_ALL,
+        )
     }
 
     override fun onDestroy() {
         // Cleanup preferences listener
         prefs?.unregisterOnSharedPreferenceChangeListener(this)
         contentResolver.unregisterContentObserver(actionObserver)
-
-        PackageStateManager.onDestroy()
+        contentResolver.unregisterContentObserver(sensitivityObserver)
 
         // Only unregister if we previously registered
         if (screenCallbackRegistered) {
@@ -152,8 +154,7 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
     }
 
     private fun updateSensitivity() {
-        val prefs = prefs ?: return
-        val value = prefs.getSensitivity(this)
+        val value = getSensitivity()
         sensitivity =
             if (value <= 5) {
                 value.toFloat() / 100f
@@ -164,18 +165,8 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
     }
 
     private fun updateAction() {
-        val prefs = prefs ?: return
         action = getQuickTapAction()
         dlog(TAG, "Setting action to $action")
-
-        // For settings
-        prefs
-            .edit()
-            .putBoolean(
-                getString(R.string.pref_key_allow_screen_off_action_forced),
-                !canQuickTapRunWithScreenOff(action),
-            )
-            .apply()
     }
 
     private val actionObserver =
@@ -183,12 +174,23 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
             override fun onChange(selfChange: Boolean) {
                 updateAction()
                 updateScreenCallback()
+                updateEnabled()
+            }
+        }
+
+    private val sensitivityObserver =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                updateSensitivity()
             }
         }
 
     private fun updateEnabled() {
-        enabled = prefs?.getEnabled(this) ?: return
-        if (enabled) {
+        // The gesture is on whenever an action is chosen in Settings > System > Buttons.
+        enabled = action != Action.NOTHING
+        // With the screen callback registered the gesture only runs while the screen is on.
+        val screenAllows = !screenCallbackRegistered || powerManager?.isInteractive != false
+        if (enabled && screenAllows) {
             dlog(TAG, "Enabling gesture")
             activateGates()
             if (blockingGate()) {
@@ -207,9 +209,8 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         val allowScreenOff = prefs?.getAllowScreenOff(this) ?: return
 
         // Listen if either condition *can't* run when screen is off
-        if (
-            (!allowScreenOff || !canQuickTapRunWithScreenOff(action)) && !screenCallbackRegistered
-        ) {
+        val wantScreenCallback = !allowScreenOff || !canQuickTapRunWithScreenOff(action)
+        if (wantScreenCallback && !screenCallbackRegistered) {
             val filter =
                 IntentFilter().apply {
                     addAction(Intent.ACTION_SCREEN_ON)
@@ -218,7 +219,7 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
             dlog(TAG, "Listening to screen on/off events")
             registerReceiver(screenCallback, filter)
             screenCallbackRegistered = true
-        } else if (screenCallbackRegistered) {
+        } else if (!wantScreenCallback && screenCallbackRegistered) {
             dlog(TAG, "Stopped listening to screen on/off events")
             unregisterReceiver(screenCallback)
             screenCallbackRegistered = false
@@ -238,8 +239,6 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
     override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
         if (key == null) return
         when (key) {
-            getString(R.string.pref_key_enabled) -> updateEnabled()
-            getString(R.string.pref_key_sensitivity) -> updateSensitivity()
             getString(R.string.pref_key_haptic_intensity) -> updateHapticIntensity()
             getString(R.string.pref_key_allow_screen_off) -> updateScreenCallback()
         }
@@ -261,13 +260,6 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         if (msg != 1) return
         wakelock?.acquire(2000L)
         try {
-            val settingsGate = settingsGate
-            if (settingsGate != null && settingsGate.isBlocking() && settingsGate.handleGesture()) {
-                // Feedback for the "Quick Tap detected" toast in the settings screen.
-                vibrator?.vibrate(VibrationEffect.createPredefined(hapticEffect), sonicAudioAttr)
-                return
-            }
-
             if (action == Action.NOTHING) return
 
             // PhoneWindowManager performs the action set in KEY_QUICK_TAP_ACTION and plays
@@ -294,12 +286,10 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         }
 
     private fun activateGates() {
-        settingsGate?.registerListener(gateListener)
         gates.forEach { it.registerListener(gateListener) }
     }
 
     private fun deactivateGates() {
-        settingsGate?.unregisterListener(gateListener)
         gates.forEach { it.unregisterListener(gateListener) }
     }
 

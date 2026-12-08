@@ -70,10 +70,12 @@ class CHRESensor(val context: Context, var sensitivity: Float, val handler: Hand
                 msg.sensitivity = sensitivity
 
                 sendNanoappMsg(ContextHubMessages.RECOGNIZER_START, MessageNano.toByteArray(msg))
-                setListening(true)
+                this@CHRESensor.setListening(true)
             } else {
                 sendNanoappMsg(ContextHubMessages.RECOGNIZER_STOP, ByteArray(0))
-                setListening(false)
+                client?.close()
+                client = null
+                this@CHRESensor.setListening(false)
             }
         }
 

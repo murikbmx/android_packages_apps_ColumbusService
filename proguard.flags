@@ -11,12 +11,6 @@
     public <init>(android.content.Context, android.util.AttributeSet, int);
 }
 
-# Keep annotated classes or class members.
--keep,allowoptimization,allowaccessmodification @androidx.annotation.Keep class *
--keepclassmembers,allowoptimization,allowaccessmodification class * {
-    @androidx.annotation.Keep *;
-}
-
 -keep,allowoptimization,allowaccessmodification class org.protonaosp.** { *; }
 
 -keepclasseswithmembernames,includedescriptorclasses class org.tensorflow.lite.** {

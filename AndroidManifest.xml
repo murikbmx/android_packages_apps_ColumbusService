@@ -8,7 +8,6 @@
     package="org.protonaosp.columbus"
     android:sharedUserId="android.uid.system">
 
-
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -18,20 +17,17 @@
         android:protectionLevel="preinstalled|signature"/>
     <uses-permission android:name="com.google.android.columbus.permission.CONFIGURE_COLUMBUS_GESTURE"/>
 
+    <!-- The gesture is configured in Settings > System > Buttons (LineageParts):
+         LineageSettings.System.KEY_QUICK_TAP_ACTION and
+         Settings.Secure "quick_tap_sensitivity". No UI of its own. -->
     <application
-        android:name=".ColumbusApplication"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:persistent="true"
-        android:enableOnBackInvokedCallback="true"
-        android:hardwareAccelerated="true"
         android:defaultToDeviceProtectedStorage="true"
-        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:directBootAware="true">
-
-        <!-- Core (singleton) -->
 
         <service android:name=".ColumbusService"
             android:singleUser="true"
@@ -44,63 +40,6 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
-        <!-- UI -->
-
-        <service android:name=".settings.ToggleTileService"
-            android:label="@string/quick_settings_label"
-            android:icon="@drawable/ic_touch_double_24px"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-
-            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
-        </service>
-
-        <activity android:name=".settings.SettingsActivity"
-            android:label="@string/settings_entry_title"
-            android:description="@string/settings_entry_title"
-            android:theme="@style/Theme.SubSettingsBase.Expressive"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.INFO"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="com.android.settings.action.IA_SETTINGS"/>
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
-            </intent-filter>
-
-            <meta-data android:name="com.android.settings.category"
-                android:value="com.android.settings.category.ia.gestures" />
-            <meta-data android:name="com.android.settings.summary_uri"
-                android:value="content://org.protonaosp.columbus.settings.summary/entry" />
-            <!-- To make it appear at the top, like stock -->
-            <meta-data android:name="com.android.settings.order" android:value="-100" />
-            <!-- Don't show in work profiles -->
-            <meta-data android:name="com.android.settings.profile" android:value="primary_profile_only" />
-        </activity>
-
-        <provider
-            android:name=".settings.SearchProvider"
-            android:authorities="org.protonaosp.columbus.settings.search"
-            android:multiprocess="false"
-            android:grantUriPermissions="true"
-            android:permission="android.permission.READ_SEARCH_INDEXABLES"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER" />
-            </intent-filter>
-        </provider>
-
-        <provider
-            android:name=".settings.SummaryProvider"
-            android:authorities="org.protonaosp.columbus.settings.summary" />
 
     </application>
 
