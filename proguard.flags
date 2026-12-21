@@ -16,3 +16,6 @@
 -keepclasseswithmembernames,includedescriptorclasses class org.tensorflow.lite.** {
     native <methods>;
 }
+
+# TensorFlow Lite looks up some of its classes by reflection and from JNI.
+-keep class org.tensorflow.lite.** { *; }

@@ -24,9 +24,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings as AndroidSettings
-import lineageos.providers.LineageSettings
-import org.lineageos.internal.util.DeviceKeysConstants.Action
-import org.lineageos.internal.util.DeviceKeysConstants.canQuickTapRunWithScreenOff
 import org.protonaosp.columbus.gates.*
 import org.protonaosp.columbus.sensors.APSensor
 import org.protonaosp.columbus.sensors.CHRESensor
@@ -111,7 +108,7 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
         // Only register for changes after initial pref updates
         prefs?.registerOnSharedPreferenceChangeListener(this)
         contentResolver.registerContentObserver(
-            LineageSettings.System.getUriFor(LineageSettings.System.KEY_QUICK_TAP_ACTION),
+            AndroidSettings.System.getUriFor(KEY_QUICK_TAP_ACTION),
             false,
             actionObserver,
             UserHandle.USER_ALL,
@@ -265,10 +262,10 @@ class ColumbusService : Service(), SharedPreferences.OnSharedPreferenceChangeLis
             // PhoneWindowManager performs the action set in KEY_QUICK_TAP_ACTION and plays
             // the haptic only if the action could run.
             sendBroadcastAsUser(
-                Intent(lineageos.content.Intent.ACTION_QUICK_TAP)
+                Intent(ACTION_QUICK_TAP)
                     .setPackage(PACKAGE_ANDROID)
                     .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-                    .putExtra(lineageos.content.Intent.EXTRA_QUICK_TAP_HAPTIC_EFFECT, hapticEffect),
+                    .putExtra(EXTRA_QUICK_TAP_HAPTIC_EFFECT, hapticEffect),
                 UserHandle.CURRENT,
             )
         } finally {

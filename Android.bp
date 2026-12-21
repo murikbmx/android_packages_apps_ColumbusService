@@ -19,7 +19,6 @@ android_app {
     privileged: true,
     static_libs: [
         "kotlin-stdlib",
-        "org.lineageos.platform.internal",
         "tensorflowlite_java",
     ],
     jni_libs: ["libtensorflowlite_jni"],

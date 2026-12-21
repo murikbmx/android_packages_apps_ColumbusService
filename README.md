@@ -57,7 +57,7 @@ PRODUCT_PACKAGES += \
     ColumbusService
 ```
 
-The gesture actions are the key actions of lineage-sdk, the same ones offered for hardware keys and navigation gestures. The chosen action is stored in `LineageSettings.System.KEY_QUICK_TAP_ACTION` (with `key_quick_tap_action_launch_app` and `key_quick_tap_action_launch_shortcut` for the "Open app" action), and each detected gesture sends the protected `lineageos.intent.action.QUICK_TAP` broadcast, on which PhoneWindowManager performs that action. This requires a lineage-sdk and frameworks/base with Quick Tap support.
+The gesture actions are the LineageOS key actions, the same ones offered for hardware keys and navigation gestures. The chosen action is stored in `Settings.System` `key_quick_tap_action` (the ordinal of `Action` in QuickTapAction.kt) and the sensitivity in `Settings.Secure` `quick_tap_sensitivity`. Each detected gesture sends the protected `lineageos.intent.action.QUICK_TAP` broadcast to the system, on which PhoneWindowManager performs that action. This requires a frameworks/base with Quick Tap support; lineage-sdk is not needed.
 
 Default settings can be changed by overlaying [res/values/config.xml](https://github.com/TheParasiteProject/packages_apps_ColumbusService/blob/main/res/values/config.xml).
 

@@ -11,13 +11,10 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.UserHandle
 import android.provider.Settings
-import lineageos.providers.LineageSettings
-import org.lineageos.internal.util.DeviceKeysConstants.Action
-import org.lineageos.internal.util.DeviceKeysConstants.QUICK_TAP_DEFAULT_ACTION
 
 const val PREFS_NAME = "columbus_preferences"
 
-/** Written by LineageParts (Settings > System > Buttons), 0 (light tap) .. 10 (heavy tap). */
+/** Written by Settings (Settings > System > Buttons), 0 (light tap) .. 10 (heavy tap). */
 const val QUICK_TAP_SENSITIVITY_SETTING = "quick_tap_sensitivity"
 
 fun Context.getDePrefs(): SharedPreferences {
@@ -51,6 +48,6 @@ fun SharedPreferences.getHapticIntensity(context: Context): Int {
 fun Context.getQuickTapAction(): Action =
     Action.fromSettings(
         contentResolver,
-        LineageSettings.System.KEY_QUICK_TAP_ACTION,
+        KEY_QUICK_TAP_ACTION,
         QUICK_TAP_DEFAULT_ACTION,
     )
