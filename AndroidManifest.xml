@@ -16,6 +16,7 @@
     <permission android:name="com.google.android.columbus.permission.CONFIGURE_COLUMBUS_GESTURE"
         android:protectionLevel="preinstalled|signature"/>
     <uses-permission android:name="com.google.android.columbus.permission.CONFIGURE_COLUMBUS_GESTURE"/>
+    <uses-permission android:name="android.permission.MANAGE_WIFI_COUNTRY_CODE" />
 
     <!-- The gesture is configured in Settings > System > Buttons:
          Settings.System "key_quick_tap_action" and
@@ -34,6 +35,15 @@
             android:exported="false" />
 
         <receiver android:name=".BootReceiver"
+            android:singleUser="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 5 GHz and 6 GHz hotspots; here as this is the system uid app started at boot -->
+        <receiver android:name=".WifiCountryReceiver"
             android:singleUser="true"
             android:exported="true">
             <intent-filter>
